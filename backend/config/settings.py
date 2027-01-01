@@ -1,4 +1,3 @@
-
 import os
 from pathlib import Path
 from dotenv import load_dotenv
@@ -21,10 +20,11 @@ SECRET_KEY = os.environ["SECRET_KEY"]
 
 DEBUG = os.getenv("DEBUG") == "True"
 
-ALLOWED_HOSTS = os.getenv(
-    "ALLOWED_HOSTS",
-    "localhost,127.0.0.1"
-).split(",")
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+    if host.strip()
+]
 
 
 # Installed Applications
@@ -78,19 +78,16 @@ TEMPLATES = [
 
 # Database Configuration
 if os.getenv("DB_NAME"):
+    db_port = os.getenv("DB_PORT", "3306").strip()
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.mysql",
-            **{
-                key: os.getenv("DB_" + key, "")
-                for key in (
-                    "NAME",
-                    "USER",
-                    "PASSWORD",
-                    "HOST",
-                    "PORT",
-                )
-            },
+            "NAME": os.getenv("DB_NAME", "").strip(),
+            "USER": os.getenv("DB_USER", "").strip(),
+            "PASSWORD": os.getenv("DB_PASSWORD", ""),
+            "HOST": os.getenv("DB_HOST", "").strip(),
+            "PORT": db_port or "3306",
+            "CONN_MAX_AGE": 60,
         }
     }
 else:
@@ -130,10 +127,23 @@ REST_FRAMEWORK = {
 }
 
 
-# CORS Configuration
+# CORS & CSRF Configuration
+env_cors_origins = [
+    origin.strip()
+    for origin in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",")
+    if origin.strip()
+]
+
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
     "http://localhost:5174",
+    "https://dd-marts-frontend.onrender.com",
+    *env_cors_origins,
+]
+
+CSRF_TRUSTED_ORIGINS = [
+    "https://dd-marts.onrender.com",
+    *CORS_ALLOWED_ORIGINS,
 ]
 
 
